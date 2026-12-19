@@ -9,8 +9,9 @@
     "dori": "src/cli.ts"
   },
   "scripts": {
-    "check": "biome check .",
-    "fmt": "biome format --write .",
+    "check": "bun run lint && bun fmt --no-script --check .",
+    "lint": "bun lint --no-script --type-aware . && bun lint --no-script -c scripts/lint-json.config.ts '**/*.{json,jsonc}'",
+    "fmt": "bun fmt --no-script .",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p skills/dori-mode/scripts/tsconfig.json",
     "lint:loc": "bun scripts/check-loc.ts",
     "lint:ratchet": "bun scripts/lint-ratchet.ts",
@@ -22,11 +23,8 @@
     "ci": "bun run check && bun run typecheck && bun run knip && bun run lint:loc && bun run lint:ratchet && bun run check:runners && bun run test && bun run test:skill"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
     "@types/bun": "^1.5.0",
     "knip": "^6.56.2",
-    "oxc-parser": "0.163.0",
-    "oxlint": "1.98.0",
     "typescript": "^7.1.2"
   },
   "engines": {
