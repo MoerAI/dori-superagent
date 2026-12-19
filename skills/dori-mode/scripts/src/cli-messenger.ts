@@ -1,10 +1,11 @@
+import { appendFileSync } from "node:fs";
 /** dori send, presence, inbound and transcribe: the messengers. */
 import { type Command, die, envSlackToken, every, slackAuth } from "./cli-context.ts";
 import { Discord, discordPresence } from "./messenger/discord.ts";
 import { fetchHttp, MessengerError, UnsafeMessageError } from "./messenger/http.ts";
 import { Slack } from "./messenger/slack.ts";
 import { slackIdentity } from "./messenger/slack-identity.ts";
-import { pollSlackInbound } from "./messenger/slack-inbound.ts";
+import { pollSlackInbound, writeInbound } from "./messenger/slack-inbound.ts";
 import { slackPresence } from "./messenger/slack-presence.ts";
 import { Telegram } from "./messenger/telegram.ts";
 import { envInt, fileTgInboundStore, telegramInboundLoop } from "./messenger/telegram-inbound.ts";
@@ -139,7 +140,7 @@ const telegramInbound = async (stateDir: string, minutes: number): Promise<void>
   );
 };
 
-const inbound: Command = async ({ key, loopMinutes, config }) => {
+const inbound: Command = async ({ key, loopMinutes, config, opt }) => {
   const minutes = loopMinutes();
   if (key === "telegram") return await telegramInbound(config.stateDir, minutes);
   if (key !== "slack") die("inbound supports slack or telegram");
@@ -152,12 +153,20 @@ const inbound: Command = async ({ key, loopMinutes, config }) => {
     told.add(message);
   };
   const self = await slackIdentity(slack, warn);
+  const restTo = opt("rest-to");
+  if (restTo)
+    try {
+      appendFileSync(restTo, "");
+    } catch (e) {
+      die(`--rest-to ${restTo} is not writable: ${e instanceof Error ? e.message : String(e)}`);
+    }
   console.log("INBOUND_READY slack");
   await every(minutes, async () => {
-    for (const i of await pollSlackInbound(slack, ledger, { ...self, warn }))
-      console.log(
-        `INBOUND ${i.source} ${i.channel} ${i.threadTs ?? "-"} ${i.ts || "-"} ${i.user ?? "-"} ${JSON.stringify((i.text ?? "").slice(0, 200))}`,
-      );
+    writeInbound(
+      await pollSlackInbound(slack, ledger, { ...self, warn }),
+      (line) => console.log(line),
+      restTo ? (text) => appendFileSync(restTo, text) : undefined,
+    );
   });
 };
 
