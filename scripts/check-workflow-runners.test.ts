@@ -65,7 +65,15 @@ test("a minimal hosted key job passes; one that installs or tests does not", () 
   const head = "    runs-on: ubuntu-latest\n    environment: prod\n    env:\n      T: ${{ secrets.DEPLOY_TOKEN }}";
   const minimal = `on: push\njobs:\n  a:\n${head}\n    steps:\n      - uses: actions/download-artifact@x\n      - run: sha256sum -c sums\n      - run: ./publish.sh\n`;
   expect(errors(minimal)).toEqual([]);
-  for (const run of ["bun install --frozen-lockfile", "bun run check", "bun test", "npm ci", "bunx wrangler deploy"]) {
+  for (const run of [
+    "bun install --frozen-lockfile",
+    "bun run check",
+    "bun lint --no-script",
+    "bun fmt --no-script --check",
+    "bun test",
+    "npm ci",
+    "bunx wrangler deploy",
+  ]) {
     const grown = minimal.replace("./publish.sh", run);
     expect(errors(grown)).toEqual([
       `.github/workflows/w.yml: job a holds DEPLOY_TOKEN and builds or tests in "step 3"; do that on our runners`,

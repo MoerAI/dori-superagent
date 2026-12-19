@@ -34,7 +34,7 @@ const FORK_CHECK = /head(?:_repository|\.repo)\.full_name\s*==\s*github\.reposit
 const FORK_EVENTS = new Set(["pull_request", "pull_request_target", "issue_comment", "workflow_run"]);
 // What a key job may not do: install dependencies, build, test, lint or run a package-manager tool.
 const BUILD_STEP =
-  /\b(?:bun|npm|pnpm|yarn)\s+(?:install|ci|i|add)\b|\b(?:bun|npm|pnpm|yarn)\s+run\s+(?:check|test|build|typecheck|lint)\b|\bbun\s+(?:test|build)\b|\b(?:npx|bunx)\s|\b(?:cargo|go)\s+(?:build|test)\b|\bdocker\s+build\b/;
+  /\b(?:bun|npm|pnpm|yarn)\s+(?:install|ci|i|add)\b|\b(?:bun|npm|pnpm|yarn)\s+run\s+(?:check|test|build|typecheck|lint|fmt)\b|\bbun\s+(?:test|build|lint|fmt)\b|\b(?:npx|bunx)\s|\b(?:cargo|go)\s+(?:build|test)\b|\bdocker\s+build\b/;
 const MAX_KEY_STEPS = 10;
 export const POLICY_FILE = "scripts/workflow-runner-policy.ts";
 

@@ -9,10 +9,10 @@ cd skills/dori-mode/scripts
 bun install          # dev dependencies only (types, tsc)
 bun link             # puts `dori` on your PATH
 bun test             # behavior tests with fake herdr/hc/git/gh; nothing real is touched
-bunx tsc --noEmit    # typecheck
+bun run typecheck    # tsc --noEmit
 ```
 
-Needs: bun 1.3+, herdr or hc, git, and the GitHub CLI (`gh`) for `merged`/`closed` signals (npm for `published`). The `command`, `file` and `url` signals need nothing extra. The full list of signal kinds is in `sessions.md`. The host guard reads `sysctl`, `memory_pressure` and `df` on macOS; on Linux it reads `/proc/loadavg`, `/proc/meminfo` (`MemAvailable` over `MemTotal`) and `df`. Memory counts as 100% free when neither source works, and swap reads as unknown on Linux.
+Needs: Bun 1.5.0+, herdr or hc, git, and the GitHub CLI (`gh`) for `merged`/`closed` signals (npm for `published`). The `command`, `file` and `url` signals need nothing extra. The full list of signal kinds is in `sessions.md`. The host guard reads `sysctl`, `memory_pressure` and `df` on macOS; on Linux it reads `/proc/loadavg`, `/proc/meminfo` (`MemAvailable` over `MemTotal`) and `df`. Memory counts as 100% free when neither source works, and swap reads as unknown on Linux.
 
 ## Configuration
 
