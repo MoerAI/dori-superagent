@@ -1,10 +1,10 @@
 /** dori report, lesson, worklog, checkpoint and checkpoints: the durable journals. */
-import { createHash } from "node:crypto";
 
 import { CheckpointError, Checkpoints } from "./checkpoints.ts";
 import { type Cli, type Command, die } from "./cli-context.ts";
 import { isLessonOutcome, LessonError, Lessons } from "./lessons.ts";
 import { isReportKind, ReportError, Reports, reportLine } from "./reports.ts";
+import { digest, search } from "./memory-evidence.ts";
 import { realClock, runtimesOf } from "./run.ts";
 import { Worklog, WorklogError } from "./worklog.ts";
 
@@ -116,6 +116,12 @@ const worklog: Command = async ({ key, positionals, values, need, config }) => {
     case "close":
       console.log(JSON.stringify(worklog.close(id(), need("result"), now)));
       break;
+    case "find": {
+      const read = worklog.read();
+      if (read.problems.length) die("worklog has damaged records; run worklog list for details");
+      console.log(JSON.stringify(search(read.items, positionals.slice(1).join(" "))));
+      break;
+    }
     case "show": {
       const target = id();
       if (positionals.length !== 2 || values["open"]) die("worklog show needs one item id and no --open");
@@ -125,7 +131,7 @@ const worklog: Command = async ({ key, positionals, values, need, config }) => {
       const read = worklog.read();
       if (read.problems.length) die("worklog has damaged records; run worklog list for details");
       const item = read.items.find((entry) => entry.id === target) ?? die("worklog item not found");
-      const revision = createHash("sha256").update(JSON.stringify(item)).digest("hex");
+      const revision = digest(item);
       console.log(
         JSON.stringify(previous === revision ? { id: target, revision, unchanged: true } : { item, revision }),
       );
@@ -140,7 +146,7 @@ const worklog: Command = async ({ key, positionals, values, need, config }) => {
       break;
     }
     default:
-      die("worklog needs add, next, note, close, show or list");
+      die("worklog needs add, next, note, close, find, show or list");
   }
 };
 
