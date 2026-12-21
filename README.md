@@ -116,6 +116,8 @@ dori done fix-flaky-login            # closes the lane's pane; only a READY lane
 
 ## How the harness works
 
+For an opt-in short lead prompt, reversible context views and delivery-linked notes in Dori mode, see [Pulling context on demand](docs/pull-context.md).
+
 ![architecture](docs/architecture.png)
 
 Three roles, each an omo session in a herdr pane. herdr provides the workspaces, tabs and panes, recognises omo in a pane as an agent, and reports its state (idle, working, blocked, done) over its CLI. dori reads that state before it does anything to a pane.
