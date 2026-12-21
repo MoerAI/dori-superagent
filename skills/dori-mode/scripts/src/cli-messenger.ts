@@ -1,6 +1,7 @@
 import { appendFileSync } from "node:fs";
 /** dori send, presence, inbound and transcribe: the messengers. */
 import { type Command, die, envSlackToken, every, slackAuth } from "./cli-context.ts";
+import { deliver } from "./cli-memory.ts";
 import { Discord, discordPresence } from "./messenger/discord.ts";
 import { fetchHttp, MessengerError, UnsafeMessageError } from "./messenger/http.ts";
 import { Slack } from "./messenger/slack.ts";
@@ -20,7 +21,9 @@ export const messengerErrors = [MessengerError, UnsafeMessageError, Transcriptio
 
 const NO_SLACK_TOKEN = "DORI_SLACK_TOKEN is not set (nor DORI_SLACK_TOKEN_FILE)";
 
-const send: Command = async ({ key, need, opt, values, config }) => {
+const send: Command = async (cli) => {
+  const { key, need, opt, values, config } = cli;
+  if (values["draft"] !== undefined && values["edit"] !== undefined) die("draft publication requires a new message");
   const platform = key ?? die("send needs slack, telegram or discord");
   const to = need("to");
   const text = need("text");
@@ -39,7 +42,7 @@ const send: Command = async ({ key, need, opt, values, config }) => {
       new ThreadLedger(`${config.stateDir}/slack-threads.json`),
     );
     if (ts !== undefined) await slack.edit(to, ts, text);
-    else console.log(`SENT ${(await slack.post(to, text, threadTs)).ts}`);
+    else await deliver(cli, async () => (await slack.post(to, text, threadTs)).ts);
   } else if (platform === "telegram") {
     // Number("telegram:-1001/42") is NaN, and the Telegram target drops a falsy threadId, so a bad --thread
     // would post to the group's General topic. A flag given empty (--thread "$UNSET") is refused too: no topic
@@ -56,13 +59,13 @@ const send: Command = async ({ key, need, opt, values, config }) => {
     const messageId = id("edit", "message");
     const tg = new Telegram(fetchHttp, realClock, token("DORI_TELEGRAM_TOKEN"));
     if (messageId !== undefined) await tg.edit(target, messageId, text);
-    else console.log(`SENT ${await tg.send(target, text)}`);
+    else await deliver(cli, () => tg.send(target, text));
   } else if (platform === "discord") {
     const messageId = present("edit");
     const thread = present("thread");
     const dc = new Discord(fetchHttp, realClock, token("DORI_DISCORD_TOKEN"));
     if (messageId !== undefined) await dc.edit(to, messageId, text);
-    else console.log(`SENT ${await dc.send(thread ?? to, text)}`);
+    else await deliver(cli, () => dc.send(thread ?? to, text));
   } else die(`unknown platform ${platform}`);
 };
 
