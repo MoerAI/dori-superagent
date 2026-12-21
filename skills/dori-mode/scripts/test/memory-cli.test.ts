@@ -63,4 +63,4 @@ test("only a matching new post with a provider receipt publishes staged notes", 
   } finally {
     state.done();
   }
-}, 120000);
+});
